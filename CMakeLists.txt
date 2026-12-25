@@ -6,6 +6,7 @@ project(VirtualElectricVehicleSimulation
     LANGUAGES CXX
 )
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -16,11 +17,13 @@ add_executable(vehicle_server
     Communication/tcp_server.cpp
     Communication/command_parser.cpp
     System/system_controller.cpp
+    Vehicle/vehicle.cpp
 )
 
 target_include_directories(vehicle_server PRIVATE
     Communication
     System
+    Vehicle
 )
 
 target_compile_options(vehicle_server PRIVATE

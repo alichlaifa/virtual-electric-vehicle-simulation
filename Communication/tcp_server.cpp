@@ -1,6 +1,15 @@
 
 #include "tcp_server.h"
 
+#include <iostream>
+#include <cstring>
+#include <cerrno>
+#include <string>
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+
 TcpServer::TcpServer()
     : serverSocket(-1), clientSocket(-1) {}
 
@@ -12,7 +21,8 @@ bool TcpServer::start(int port) {
     serverSocket = socket(AF_INET, SOCK_STREAM, 0);
 
     if (serverSocket < 0) {
-        std::cerr << "Socket creation failed\n";
+        std::cerr << "Socket creation failed: "
+                  << strerror(errno) << '\n';
         return false;
     }
 
@@ -57,9 +67,18 @@ bool TcpServer::start(int port) {
 bool TcpServer::acceptClient() {
     std::cout << "Waiting for a client...\n";
 
-    clientSocket = accept(serverSocket, nullptr, nullptr);
+    // Accept a client, retrying if interrupted.
+    while (true) {
+        clientSocket = accept(serverSocket, nullptr, nullptr);
 
-    if (clientSocket < 0) {
+        if (clientSocket >= 0) {
+            break;
+        }
+
+        if (errno == EINTR) {
+            continue;
+        }
+
         std::cerr << "Accept failed: "
                   << strerror(errno) << '\n';
         return false;
@@ -67,29 +86,76 @@ bool TcpServer::acceptClient() {
 
     std::cout << "Client connected!\n";
 
+    std::string pendingData;
+    char buffer[BUFFER_SIZE];
+
     while (true) {
-        std::string receivedMessage;
+        ssize_t bytesReceived = recv(
+            clientSocket,
+            buffer,
+            sizeof(buffer),
+            0
+        );
 
-        if (!receiveMessage(receivedMessage)) {
+        if (bytesReceived > 0) {
+            pendingData.append(
+                buffer,
+                static_cast<size_t>(bytesReceived)
+            );
+
+            // Extract complete newline-delimited messages.
+            size_t newlinePosition;
+
+            while ((newlinePosition = pendingData.find('\n'))
+                   != std::string::npos) {
+
+                std::string receivedMessage =
+                    pendingData.substr(0, newlinePosition);
+
+                pendingData.erase(0, newlinePosition + 1);
+
+                // Remove optional carriage return.
+                if (!receivedMessage.empty() &&
+                    receivedMessage.back() == '\r') {
+                    receivedMessage.pop_back();
+                }
+
+                std::cout << "Received: ["
+                          << receivedMessage << "]\n";
+
+                std::string response;
+
+                commandParser.executeCommand(
+                    receivedMessage,
+                    response
+                );
+
+                response += '\n';
+
+                if (!sendMessage(response.c_str())) {
+                    std::cerr << "Failed to send response\n";
+                    goto cleanup;
+                }
+            }
+
+            continue;
+        }
+
+        if (bytesReceived == 0) {
+            std::cout << "Client disconnected.\n";
             break;
         }
 
-        // Remove trailing newline characters
-        while (!receivedMessage.empty() &&
-            (receivedMessage.back() == '\n' ||
-                receivedMessage.back() == '\r')) {
-            receivedMessage.pop_back();
+        if (errno == EINTR) {
+            continue;
         }
-        std::cout << "Received: [" << receivedMessage << "]\n";
 
-        std::string response = "";
-        commandParser.executeCommand(receivedMessage, response);
-
-        if(!sendMessage(response.c_str())) {
-            std::cerr << "Failed to send response\n";
-            break;
-        }
+        std::cerr << "Receive failed: "
+                  << strerror(errno) << '\n';
+        break;
     }
+
+cleanup:
 
     if (clientSocket >= 0) {
         close(clientSocket);
@@ -114,7 +180,7 @@ bool TcpServer::sendMessage(const char* message) {
             clientSocket,
             message + totalSent,
             messageLength - totalSent,
-            0
+            MSG_NOSIGNAL
         );
 
         if (bytesSent < 0) {
@@ -142,34 +208,37 @@ bool TcpServer::receiveMessage(std::string& message) {
         return false;
     }
 
-    char buffer[BUFFER_SIZE]{};
+    char buffer[BUFFER_SIZE];
 
-    ssize_t bytesReceived = recv(
-        clientSocket,
-        buffer,
-        sizeof(buffer),
-        0
-    );
+    while (true) {
+        ssize_t bytesReceived = recv(
+            clientSocket,
+            buffer,
+            sizeof(buffer),
+            0
+        );
 
-    if (bytesReceived > 0) {
-        message.assign(buffer,
-                       static_cast<size_t>(bytesReceived));
-        return true;
-    }
+        if (bytesReceived > 0) {
+            message.assign(
+                buffer,
+                static_cast<size_t>(bytesReceived)
+            );
+            return true;
+        }
 
-    if (bytesReceived == 0) {
-        std::cout << "Client disconnected.\n";
+        if (bytesReceived == 0) {
+            std::cout << "Client disconnected.\n";
+            return false;
+        }
+
+        if (errno == EINTR) {
+            continue;
+        }
+
+        std::cerr << "Receive failed: "
+                  << strerror(errno) << '\n';
         return false;
     }
-
-    if (errno == EINTR) {
-        return receiveMessage(message);
-    }
-
-    std::cerr << "Receive failed: "
-              << strerror(errno) << '\n';
-
-    return false;
 }
 
 void TcpServer::stop() {
