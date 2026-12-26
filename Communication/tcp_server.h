@@ -1,7 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
+
 #include "command_parser.h"
+#include "vehicle_simulator.h"
 
 class TcpServer {
 private:
@@ -10,10 +13,11 @@ private:
 
     CommandParser commandParser;
 
-    static constexpr int BUFFER_SIZE = 1024;
+    static constexpr std::size_t BUFFER_SIZE = 1024;
+    static constexpr std::size_t MAX_COMMAND_SIZE = 1024;
 
 public:
-    TcpServer();
+    explicit TcpServer(VehicleSimulator& simulator);
     ~TcpServer();
 
     TcpServer(const TcpServer&) = delete;
@@ -22,8 +26,7 @@ public:
     bool start(int port);
     bool acceptClient();
 
-    bool sendMessage(const char* message);
-    bool receiveMessage(std::string& message);
+    bool sendMessage(const std::string& message);
 
     void stop();
 };

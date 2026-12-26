@@ -49,7 +49,7 @@ Vehicle::Vehicle(
       batteryCapacity(batteryCapacity),
       speed(0.0),
       acceleration(0.0),
-      distance(0.0),
+      tripDistance(0.0),
       maxSpeedReached(0.0),
       acceleratorPedal(0.0),
       brakePedal(0.0),
@@ -245,14 +245,14 @@ void Vehicle::update(double deltaTime) {
 
     // Distance during acceleration/deceleration.
     // Average velocity is converted to m/s already.
-    distance += ((oldSpeed + newSpeed) / 2.0) * actualTime;
+    tripDistance += ((oldSpeed + newSpeed) / 2.0) * actualTime;
 
     // If maximum speed was reached early,
     // continue moving at the speed limit.
     if (newSpeed >= maximumSpeed &&
         actualTime < deltaTime) {
 
-        distance += maximumSpeed * (deltaTime - actualTime);
+        tripDistance += maximumSpeed * (deltaTime - actualTime);
     }
 
     // ==================== Update Vehicle State ====================

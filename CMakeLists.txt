@@ -18,12 +18,14 @@ add_executable(vehicle_server
     Communication/command_parser.cpp
     System/system_controller.cpp
     Vehicle/vehicle.cpp
+    Simulation/vehicle_simulator.cpp
 )
 
 target_include_directories(vehicle_server PRIVATE
     Communication
     System
     Vehicle
+    Simulation
 )
 
 target_compile_options(vehicle_server PRIVATE

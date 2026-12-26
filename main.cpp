@@ -1,7 +1,10 @@
 
 //#include "tcp_server.h"
 #include <iostream>
+
 #include "vehicle.h"
+#include "vehicle_simulator.h"
+#include "tcp_server.h"
 
 #define PORT 8080
 
@@ -15,24 +18,43 @@ int main() {
     //         break;
     // }  
     
-    Vehicle car(
-        "Tesla", "Model 3", "Red",
-        "5YJ3E1EA1KF000001",
-        2025, "123-TUN-456",
-        1800.0, 225.0, 14.4, 36.0, 60.0
+    Vehicle tesla(
+        "Tesla",
+        "Model 3",
+        "White",
+        "5YJ3E1EA7KF000001",
+        2024,
+        "123-TUN-456",
+        1800.0,
+        225.0,
+        14.4,
+        30.0,
+        75.0
     );
 
-    car.start();
+    // Simulator refers to the existing vehicle.
+    VehicleSimulator simulator(tesla);
 
-    car.setAccelerator(50.0);
+    // TCP server refers to the existing simulator.
+    TcpServer server(simulator);
 
-    for (int i = 0; i < 10; ++i) {
-        car.update(0.1);
+    tesla.start();
+    simulator.setAccelerator(50.0);
 
-        std::cout << "Speed: " << car.getSpeed()
-                << " km/h | Distance: " << car.getDistance()
-                << " m\n";
+    simulator.start();
+
+    if (!server.start(8080)) {
+        simulator.stop();
+        return 1;
     }
+
+    // Accept clients sequentially.
+    while (server.acceptClient()) {
+        std::cout << "Ready for another client.\n";
+    }
+
+    server.stop();
+    simulator.stop();
 
     return 0;
 }

@@ -23,7 +23,7 @@ private:
     // ==================== Dynamic State ====================
     double speed;                  // km/h
     double acceleration;           // km/h/s
-    double distance;               // meters
+    double tripDistance;               // meters
     double maxSpeedReached;        // km/h
     double acceleratorPedal;       // %
     double brakePedal;             // %
@@ -39,7 +39,7 @@ public:
         const std::string& model,
         const std::string& color,
         const std::string& vin,
-        unsigned int year,
+        const unsigned int year,
         const std::string& registrationNumber,
         double mass,
         double maxSpeed,
@@ -80,7 +80,7 @@ public:
     // Dynamic state getters
     double getSpeed() const { return speed; }
     double getAcceleration() const { return acceleration; }
-    double getDistance() const { return distance; }
+    double getDistance() const { return tripDistance; }
     double getMaxSpeedReached() const { return maxSpeedReached; }
     double getAcceleratorPedal() const { return acceleratorPedal; }
     double getBrakePedal() const { return brakePedal; }
