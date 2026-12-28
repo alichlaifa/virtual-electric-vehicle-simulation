@@ -18,6 +18,7 @@ add_executable(vehicle_server
     Communication/command_parser.cpp
     System/system_controller.cpp
     Vehicle/vehicle.cpp
+    Vehicle/battery.cpp
     Simulation/vehicle_simulator.cpp
 )
 
